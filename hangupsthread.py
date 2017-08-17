@@ -21,6 +21,8 @@ class HangupsThread(threading.Thread):
 
         self.xmpp = xmpp
         self.remote = remote
+        self.presence_timer = None # filled in on first incoming presence
+        self.presence_timer_lock = threading.Lock()
 
         super().__init__(name='HangupsThread-{}'.format(remote))
 
@@ -39,6 +41,8 @@ class HangupsThread(threading.Thread):
         self.client.on_connect.fire()
         self.loop.run_until_complete(self.client.connect())
         logging.info('Hangups thread stopped for {}.'.format(self.remote))
+        if self.presence_timer is not None:
+            self.presence_timer.cancel()
 
     def _stop(self):
         yield from self.client.disconnect()
@@ -49,7 +53,23 @@ class HangupsThread(threading.Thread):
         if self.loop is not None:
             self.loop.call_soon_threadsafe(asyncio.async, self._stop())
 
+    def _presence_timer_run(self):
+        # if we haven't heard from google for a while, re-query all
+        # the presence states just to remind it that we exist
+        # without this, presence seems to get forgotten eventually
+        # by the server
+        logging.info('Presence Timer fired, requerying presence for {}'.format(self.remote))
+        self.loop.call_soon_threadsafe(asyncio.async, self._on_connect_common())
+
+    def presence_timer_reset(self):
+        with self.presence_timer_lock:
+            if self.presence_timer is not None:
+                self.presence_timer.cancel()
+            self.presence_timer = threading.Timer(3600, self._presence_timer_run)
+            self.presence_timer.start()
+
     def incoming_presence(self, user, pres):
+        self.presence_timer_reset()
         mood_message  = ''
         for segment in pres.mood_message.mood_content.segment:
             mood_message += segment.text
