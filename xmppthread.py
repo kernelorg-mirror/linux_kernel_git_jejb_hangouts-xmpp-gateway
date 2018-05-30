@@ -33,7 +33,7 @@ class XMPPThread(ComponentXMPP):
         self.registerPlugin('xep_0085') # chat state notification
         self.registerPlugin('xep_0172') # user nick
         self.registerPlugin('xep_0199') # XMPP Ping
-        #self.registerPlugin('xep_0280') # carbons
+        self.registerPlugin('xep_0280') # carbons
 
         self['xep_0030'].add_identity(category='gateway', itype='hangouts', name='Google Hangouts Transport')
 
