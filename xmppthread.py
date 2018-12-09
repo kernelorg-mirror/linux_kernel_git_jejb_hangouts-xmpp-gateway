@@ -192,7 +192,10 @@ class XMPPThread(ComponentXMPP):
         vcard['NICKNAME'] = user.full_name
         if user.photo_url:
             vcard['PHOTO']['TYPE'] = 'image/jpeg'
-            vcard['PHOTO']['BINVAL'] = urllib.request.urlopen('http:' + user.photo_url).read()
+            try:
+                vcard['PHOTO']['BINVAL'] = urllib.request.urlopen('https:' + user.photo_url).read()
+            except (urllib.error.HTTPError):
+                logging.info("Failed to load photo from %s", user.photo_url)
 
         self['xep_0054'].publish_vcard(jid=jid, vcard=vcard)
 
