@@ -44,6 +44,7 @@ class HangupsThread(threading.Thread):
         if self.presence_timer is not None:
             self.presence_timer.cancel()
 
+    @asyncio.coroutine
     def _stop(self):
         yield from self.client.disconnect()
         self.loop.stop()
